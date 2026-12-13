@@ -44,6 +44,13 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US" \
             -keyalg RSA -keysize 2048 -validity 10000
 
+      - name: Report Android signing SHA-1
+        run: |
+          SHA1=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | awk '/SHA1:/{print $2; exit}')
+          printf "Package: com.aistudio.prontiq.kxmzqr\\nSHA-1: %s\\n" "$SHA1" | tee app-signing-info.txt
+          echo "Android package: com.aistudio.prontiq.kxmzqr" >> "$GITHUB_STEP_SUMMARY"
+          echo "Signing SHA-1: $SHA1" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
 
@@ -62,4 +69,6 @@ jobs:
           name: PRONTIQ APK build ${{ github.run_number }}
           prerelease: true
           generate_release_notes: true
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app-signing-info.txt
