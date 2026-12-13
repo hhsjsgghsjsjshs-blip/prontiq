@@ -1,2 +1,0 @@
-# prontiq
-Melhoramento pessoal
