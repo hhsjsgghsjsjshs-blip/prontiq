@@ -2,7 +2,7 @@ package com.example.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.data.firebase.ProntiqRepository
+import com.example.data.ProntiqDataSource
 import com.example.data.local.FocusTimerStore
 import com.example.data.local.PersistedFocusTimer
 import com.example.data.local.PersistedPhoneFreeTimer
@@ -67,7 +67,7 @@ data class ProntiqDataState(
 class ProntiqViewModel(
     private val uid: String,
     private val defaultDisplayName: String,
-    private val repository: ProntiqRepository,
+    private val repository: ProntiqDataSource,
     private val timerStore: FocusTimerStore
 ) : ViewModel() {
 

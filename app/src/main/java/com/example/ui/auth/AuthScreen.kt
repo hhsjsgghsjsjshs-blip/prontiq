@@ -168,32 +168,15 @@ fun onGoogleSignInClicked(
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
+            onAuthError("O login com Google foi cancelado ou recusado. Verifique se há uma conta Google conectada no dispositivo/emulador.")
+        } catch (e: androidx.credentials.exceptions.NoCredentialException) {
+            Log.w("Auth", "No Google credential available: ${e.message}", e)
+            onAuthError("Nenhuma conta Google encontrada neste dispositivo. Adicione uma conta nas configurações do Android e tente novamente.")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
             onAuthError(e.localizedMessage ?: "Falha ao entrar com Google.")
-        }
-    }
-}
-
-fun onGuestSignInClicked(
-    scope: CoroutineScope,
-    onAuthSuccess: () -> Unit,
-    onAuthError: (String) -> Unit
-) {
-    scope.launch {
-        try {
-            Firebase.auth.signInAnonymously().await()
-            onAuthSuccess()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e("Auth", "Anonymous sign-in failed", e)
-            onAuthError(
-                e.localizedMessage
-                    ?: "Não foi possível entrar como visitante. Verifique a conexão e tente novamente."
-            )
         }
     }
 }
@@ -220,7 +203,8 @@ fun signOutUser(
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onContinueLocal: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -422,32 +406,18 @@ fun AuthScreen(
             Spacer(Modifier.height(10.dp))
 
             OutlinedButton(
-                onClick = {
-                    errorMsg = null
-                    isLoading = true
-                    onGuestSignInClicked(
-                        scope = scope,
-                        onAuthSuccess = {
-                            isLoading = false
-                            onAuthSuccess()
-                        },
-                        onAuthError = { msg ->
-                            isLoading = false
-                            errorMsg = msg
-                        }
-                    )
-                },
-                enabled = !isLoading,
+                onClick = onContinueLocal,
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
-                    .testTag("guest_sign_in_button")
+                    .testTag("continue_local_button")
             ) {
                 Text(
-                    text = "Entrar como visitante",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    text = "Usar sem conta (salvar neste aparelho)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
