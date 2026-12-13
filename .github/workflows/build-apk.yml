@@ -3,6 +3,8 @@ name: Build PRONTIQ APK
 on:
   push:
     branches: [main]
+    paths:
+      - 'app/src/**'
   workflow_dispatch:
 
 permissions:
