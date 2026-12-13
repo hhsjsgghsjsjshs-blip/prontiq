@@ -44,6 +44,13 @@ jobs:
       - name: Run unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest
 
+      - name: Run login screen smoke test on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
+
       - name: Build debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
 
