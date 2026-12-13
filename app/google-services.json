@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "175106316156-b9h78dp16luli8ft67jhgtf13191ccgm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.prontiq.kxmzqr",
+            "certificate_hash": "0eaf2589c55665617108f7783917517885cf9c3d"
+          }
+        },
+        {
           "client_id": "175106316156-o2eqjqqmqtic2hv9p51f5vjqbjt0l2rr.apps.googleusercontent.com",
           "client_type": 3
         }

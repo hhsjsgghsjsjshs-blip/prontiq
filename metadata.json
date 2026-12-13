@@ -1,6 +1,6 @@
 {
   "name": "PRONTIQ",
-  "description": "Aplicativo completo de desenvolvimento pessoal, produtividade, hábitos, foco, rotina, sono e evolução.",
+  "description": "Construa a vida que você deseja. Aplicativo de produtividade, disciplina, hábitos, foco, sono e evolução pessoal.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

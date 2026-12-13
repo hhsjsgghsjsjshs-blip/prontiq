@@ -1,3 +1,17 @@
 <resources>
     <string name="app_name">PRONTIQ</string>
+    <string name="slogan">Construa a vida que você deseja.</string>
+    <string name="sign_in_google">Entrar com Google</string>
+    <string name="auth_subtitle">Organize seus hábitos, cultive foco tranquilo e acompanhe sua evolução real em um só lugar.</string>
+    <string name="auth_privacy_note">Seus registros ficam sincronizados com segurança e são visíveis apenas para a sua conta.</string>
+    <string name="nav_home">Início</string>
+    <string name="nav_habits">Hábitos</string>
+    <string name="nav_focus">Foco</string>
+    <string name="nav_evolution">Evolução</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="today_progress_title">Seu progresso de hoje</string>
+    <string name="today_routine_title">Sua rotina de hoje</string>
+    <string name="upcoming_title">Próximas atividades</string>
+    <string name="sleep_manual_notice">Registro manual ativo. O PRONTIQ não afirma detectar o sono automaticamente sem sensores ou integração de saúde compatível.</string>
+    <string name="screen_time_manual_notice">Registro manual ativo para transparência total. Sem permissão nativa de estatísticas de uso, nenhum tempo de tela é simulado.</string>
 </resources>

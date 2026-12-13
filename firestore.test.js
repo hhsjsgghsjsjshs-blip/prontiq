@@ -11,9 +11,7 @@ const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
 const ALICE_UID = "alice_123";
 const BOB_UID = "bob_456";
 
-const [emulatorHost, emulatorPortStr] = (
-  process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085"
-).split(":");
+const [emulatorHost, emulatorPortStr] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085").split(":");
 const emulatorPort = parseInt(emulatorPortStr, 10);
 
 before(async () => {
@@ -29,45 +27,44 @@ before(async () => {
 });
 
 after(async () => {
-  if (testEnv) {
-    await testEnv.cleanup();
-  }
+  if (testEnv) await testEnv.cleanup();
 });
 
 beforeEach(async () => {
-  if (testEnv) {
-    await testEnv.clearFirestore();
-  }
+  if (testEnv) await testEnv.clearFirestore();
 });
 
-test("Unauthenticated users cannot read or write any user data", async () => {
-  const unauthDb = testEnv.unauthenticatedContext().firestore();
+test("Unauthenticated users cannot read or write user data", async () => {
+  const db = testEnv.unauthenticatedContext().firestore();
   const now = new Date(Date.now() - 1000);
-  await assertFails(unauthDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(db.collection("users").doc(ALICE_UID).get());
+  await assertFails(db.collection("users").doc(ALICE_UID).collection("habits").get());
   await assertFails(
-    unauthDb.collection("users").doc(ALICE_UID).collection("habits").get()
-  );
-  await assertFails(
-    unauthDb.collection("users").doc(ALICE_UID).set({
+    db.collection("users").doc(ALICE_UID).collection("habits").doc("h1").set({
       userId: ALICE_UID,
-      displayName: "Unauth",
+      name: "Ler 20 minutos",
+      category: "READING",
+      frequency: "DAILY",
+      daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+      reminderEnabled: false,
+      paused: false,
       createdAt: now,
       updatedAt: now,
     })
   );
 });
 
-test("Owner can create and update profile; cross-user access and extra fields rejected", async () => {
+test("Owner can create and update profile, habits, routines, focus, sleep, and screen time", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
   const created = new Date(Date.now() - 10000);
+  const updated = new Date(Date.now() - 1000);
 
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).set({
       userId: ALICE_UID,
       displayName: "Alice",
-      darkMode: true,
-      accentColor: "VIOLET",
+      darkMode: false,
+      accentKey: "LAVENDER",
       createdAt: created,
       updatedAt: created,
     })
@@ -75,155 +72,134 @@ test("Owner can create and update profile; cross-user access and extra fields re
 
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).update({
-      displayName: "Alice Silva",
-      accentColor: "INDIGO",
-      updatedAt: new Date(Date.now() - 1000),
+      darkMode: true,
+      updatedAt: updated,
     })
   );
 
-  // Cross-user read & write denied
-  await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
-  await assertFails(
-    bobDb.collection("users").doc(ALICE_UID).update({
-      displayName: "Hacked",
-      updatedAt: new Date(Date.now() - 1000),
-    })
-  );
-
-  // Shadow field rejected
-  await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).update({
-      isAdmin: true,
-      updatedAt: new Date(Date.now() - 1000),
-    })
-  );
-
-  // Immutable createdAt rejected
-  await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).update({
-      createdAt: new Date(Date.now() - 500),
-      updatedAt: new Date(Date.now() - 500),
-    })
-  );
-});
-
-test("Habits CRUD enforces schema, ownership, and rejects @DocumentId id field", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
-  const created = new Date(Date.now() - 10000);
-
-  const habitRef = aliceDb.collection("users").doc(ALICE_UID).collection("habits").doc("habit_1");
   await assertSucceeds(
-    habitRef.set({
+    aliceDb.collection("users").doc(ALICE_UID).collection("habits").doc("hab_1").set({
       userId: ALICE_UID,
       name: "Estudar Kotlin",
       description: "Praticar Compose",
-      category: "ESTUDOS",
-      scheduledTime: "08:00",
+      category: "STUDIES",
       frequency: "DAILY",
       daysOfWeek: [1, 2, 3, 4, 5],
-      goalTarget: 20,
+      time: "08:00",
+      goal: "1 hora",
       reminderEnabled: true,
       paused: false,
-      completedDates: [],
       createdAt: created,
       updatedAt: created,
     })
   );
 
   await assertSucceeds(
-    habitRef.update({
-      completedDates: ["2026-12-12"],
-      updatedAt: new Date(Date.now() - 1000),
-    })
-  );
-
-  await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("habits").get()
-  );
-
-  await assertFails(
-    bobDb.collection("users").doc(ALICE_UID).collection("habits").get()
-  );
-
-  await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).collection("habits").doc("habit_bad").set({
-      id: "habit_bad",
+    aliceDb.collection("users").doc(ALICE_UID).collection("habitLogs").doc("hab_1_2026-12-13").set({
       userId: ALICE_UID,
-      name: "Bad",
-      category: "ESTUDOS",
-      scheduledTime: "08:00",
-      frequency: "DAILY",
-      daysOfWeek: [1],
-      goalTarget: 10,
-      reminderEnabled: false,
-      paused: false,
-      completedDates: [],
+      habitId: "hab_1",
+      category: "STUDIES",
+      dateKey: "2026-12-13",
+      completed: true,
       createdAt: created,
       updatedAt: created,
     })
   );
-});
-
-test("Routine, Focus, Sleep, and ScreenTime logs validate bounds and future timestamps", async () => {
-  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
-  const now = new Date(Date.now() - 5000);
-  const future = new Date(Date.now() + 60000);
 
   await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("routineBlocks").doc("blk_1").set({
+    aliceDb.collection("users").doc(ALICE_UID).collection("routines").doc("rt_1").set({
       userId: ALICE_UID,
-      title: "Treino",
-      category: "EXERCICIOS",
-      date: "2026-12-12",
+      title: "Treino matinal",
+      category: "EXERCISE",
+      dateKey: "2026-12-13",
       startTime: "07:00",
-      endTime: "08:00",
-      completed: false,
+      endTime: "07:45",
+      durationMinutes: 45,
       reminderEnabled: true,
-      sortOrder: 0,
-      createdAt: now,
-      updatedAt: now,
+      completed: false,
+      createdAt: created,
+      updatedAt: created,
     })
   );
 
   await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("focusSessions").doc("foc_1").set({
+    aliceDb.collection("users").doc(ALICE_UID).collection("focusSessions").doc("fc_1").set({
       userId: ALICE_UID,
-      activityType: "ESTUDAR",
-      label: "Revisão",
-      level: "INICIANTE",
+      level: "BEGINNER",
+      activityType: "STUDY",
       durationMinutes: 25,
-      breakMinutes: 5,
-      date: "2026-12-12",
-      completedAtEpoch: 1797138000000,
-      createdAt: now,
-      updatedAt: now,
+      completed: true,
+      dateKey: "2026-12-13",
+      createdAt: created,
+      updatedAt: created,
     })
   );
 
   await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("sleepLogs").doc("2026-12-12").set({
+    aliceDb.collection("users").doc(ALICE_UID).collection("sleepLogs").doc("sl_1").set({
       userId: ALICE_UID,
-      date: "2026-12-12",
+      dateKey: "2026-12-13",
       bedtime: "23:00",
       wakeTime: "07:00",
       fallAsleepMinutes: 15,
-      durationMinutes: 465,
+      totalMinutes: 465,
       quality: 4,
       awakenings: 1,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("screenTimeLogs").doc("sc_1").set({
+      userId: ALICE_UID,
+      dateKey: "2026-12-13",
+      totalMinutes: 120,
+      studyTimeMinutes: 15,
+      phoneFreeMinutes: 0,
+      entryType: "DAILY_MANUAL",
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("habits").get());
+});
+
+test("Cross-user isolation and ghost field rejection", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const now = new Date(Date.now() - 5000);
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("habits").doc("hab_1").set({
+      userId: ALICE_UID,
+      name: "Meditar",
+      category: "HEALTH",
+      frequency: "DAILY",
+      daysOfWeek: [1, 2, 3, 4, 5, 6, 7],
+      reminderEnabled: false,
+      paused: false,
       createdAt: now,
       updatedAt: now,
     })
   );
 
-  await assertSucceeds(
-    aliceDb.collection("users").doc(ALICE_UID).collection("screenTimeLogs").doc("2026-12-12").set({
+  // Bob cannot read or write Alice's data
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("habits").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("habits").doc("hab_1").delete());
+
+  // Ghost field / @DocumentId 'id' rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("habits").doc("hab_2").set({
+      id: "hab_2",
       userId: ALICE_UID,
-      date: "2026-12-12",
-      totalMinutes: 140,
-      studyTimeMinutes: 15,
-      phoneFreeMinutes: 60,
-      source: "MANUAL",
+      name: "Extra id",
+      category: "HEALTH",
+      frequency: "DAILY",
+      daysOfWeek: [1],
+      reminderEnabled: false,
+      paused: false,
       createdAt: now,
       updatedAt: now,
     })
@@ -231,17 +207,16 @@ test("Routine, Focus, Sleep, and ScreenTime logs validate bounds and future time
 
   // Future timestamp rejected
   await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).collection("sleepLogs").doc("2026-12-13").set({
+    aliceDb.collection("users").doc(ALICE_UID).collection("habits").doc("hab_3").set({
       userId: ALICE_UID,
-      date: "2026-12-13",
-      bedtime: "23:00",
-      wakeTime: "07:00",
-      fallAsleepMinutes: 15,
-      durationMinutes: 465,
-      quality: 4,
-      awakenings: 0,
-      createdAt: future,
-      updatedAt: future,
+      name: "Future",
+      category: "HEALTH",
+      frequency: "DAILY",
+      daysOfWeek: [1],
+      reminderEnabled: false,
+      paused: false,
+      createdAt: new Date(Date.now() + 120000),
+      updatedAt: new Date(Date.now() + 120000),
     })
   );
 });

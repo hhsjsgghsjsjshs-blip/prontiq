@@ -1,8 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Global default-deny safety net
+    // Global default deny safety net
     match /{document=**} {
       allow read, write: if false;
     }
@@ -31,150 +30,166 @@ service cloud.firestore {
       return ts is timestamp && ts <= request.time;
     }
 
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimeStr(val) {
+      return val is string && val.size() == 5 && val.matches('^[0-9]{2}:[0-9]{2}$');
+    }
+
+    function isValidCategory(val) {
+      return val in [
+        'STUDIES', 'EXERCISE', 'SLEEP', 'READING', 'HEALTH',
+        'PERSONAL_DEV', 'RELATIONSHIPS', 'ORGANIZATION', 'SCREEN_TIME', 'OTHER'
+      ];
+    }
+
     function isValidUserProfile(data, userId) {
-      return data.userId == userId
-        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
-        && isValidTimestamp(data.createdAt)
-        && isValidTimestamp(data.updatedAt)
-        && (!('email' in data) || (data.email is string && data.email.size() <= 120))
-        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
-        && (!('darkMode' in data) || data.darkMode is bool)
-        && (!('accentColor' in data) || data.accentColor in ['VIOLET', 'INDIGO', 'EMERALD', 'CYAN', 'AMBER', 'ROSE'])
-        && (!('fontScale' in data) || (data.fontScale is number && data.fontScale >= 0.8 && data.fontScale <= 1.3))
-        && (!('notificationsEnabled' in data) || data.notificationsEnabled is bool)
-        && (!('habitRemindersEnabled' in data) || data.habitRemindersEnabled is bool)
-        && (!('studyRemindersEnabled' in data) || data.studyRemindersEnabled is bool)
-        && (!('workoutRemindersEnabled' in data) || data.workoutRemindersEnabled is bool)
-        && (!('sleepRemindersEnabled' in data) || data.sleepRemindersEnabled is bool)
-        && (!('goalAlertsEnabled' in data) || data.goalAlertsEnabled is bool)
-        && (!('defaultFocusMinutes' in data) || (data.defaultFocusMinutes is int && data.defaultFocusMinutes >= 1 && data.defaultFocusMinutes <= 240))
-        && (!('defaultBreakMinutes' in data) || (data.defaultBreakMinutes is int && data.defaultBreakMinutes >= 1 && data.defaultBreakMinutes <= 60))
-        && (!('focusLevel' in data) || data.focusLevel in ['INICIANTE', 'INTERMEDIARIO', 'AVANCADO'])
-        && (!('focusSoundEnabled' in data) || data.focusSoundEnabled is bool)
-        && (!('focusStrictMode' in data) || data.focusStrictMode is bool)
-        && (!('sleepGoalMinutes' in data) || (data.sleepGoalMinutes is int && data.sleepGoalMinutes >= 180 && data.sleepGoalMinutes <= 720))
-        && (!('sleepTargetBedtime' in data) || (data.sleepTargetBedtime is string && data.sleepTargetBedtime.size() <= 10))
-        && (!('sleepTargetWakeTime' in data) || (data.sleepTargetWakeTime is string && data.sleepTargetWakeTime.size() <= 10))
-        && (!('screenTimeGoalMinutes' in data) || (data.screenTimeGoalMinutes is int && data.screenTimeGoalMinutes >= 15 && data.screenTimeGoalMinutes <= 720))
-        && (!('defaultReportPeriod' in data) || data.defaultReportPeriod in ['TODAY', 'WEEK', 'MONTH', 'LAST_30', 'CUSTOM'])
-        && (!('dashboardShowSleep' in data) || data.dashboardShowSleep is bool)
-        && (!('dashboardShowScreenTime' in data) || data.dashboardShowScreenTime is bool)
-        && (!('dashboardShowFocus' in data) || data.dashboardShowFocus is bool)
-        && (!('goalStudy' in data) || (data.goalStudy is int && data.goalStudy >= 0 && data.goalStudy <= 500))
-        && (!('goalWorkout' in data) || (data.goalWorkout is int && data.goalWorkout >= 0 && data.goalWorkout <= 500))
-        && (!('goalReading' in data) || (data.goalReading is int && data.goalReading >= 0 && data.goalReading <= 500))
-        && (!('goalSleep' in data) || (data.goalSleep is int && data.goalSleep >= 0 && data.goalSleep <= 500))
-        && (!('goalFocus' in data) || (data.goalFocus is int && data.goalFocus >= 0 && data.goalFocus <= 500))
-        && (!('goalRelationships' in data) || (data.goalRelationships is int && data.goalRelationships >= 0 && data.goalRelationships <= 500))
-        && (!('goalScreenControl' in data) || (data.goalScreenControl is int && data.goalScreenControl >= 0 && data.goalScreenControl <= 500))
-        && (!('goalGeneral' in data) || (data.goalGeneral is int && data.goalGeneral >= 0 && data.goalGeneral <= 500));
+      return data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 240)) &&
+        (!('darkMode' in data) || data.darkMode is bool) &&
+        (!('accentKey' in data) || data.accentKey in ['LAVENDER', 'SAGE', 'MIST', 'PEACH']) &&
+        (!('fontScale' in data) || (data.fontScale is number && data.fontScale >= 0.85 && data.fontScale <= 1.3)) &&
+        (!('notificationsEnabled' in data) || data.notificationsEnabled is bool) &&
+        (!('habitRemindersEnabled' in data) || data.habitRemindersEnabled is bool) &&
+        (!('studyRemindersEnabled' in data) || data.studyRemindersEnabled is bool) &&
+        (!('workoutRemindersEnabled' in data) || data.workoutRemindersEnabled is bool) &&
+        (!('sleepRemindersEnabled' in data) || data.sleepRemindersEnabled is bool) &&
+        (!('goalAlertsEnabled' in data) || data.goalAlertsEnabled is bool) &&
+        (!('focusDefaultLevel' in data) || data.focusDefaultLevel in ['BEGINNER', 'INTERMEDIATE', 'ADVANCED']) &&
+        (!('focusDefaultMinutes' in data) || (data.focusDefaultMinutes is int && data.focusDefaultMinutes >= 5 && data.focusDefaultMinutes <= 180)) &&
+        (!('focusBreakMinutes' in data) || (data.focusBreakMinutes is int && data.focusBreakMinutes >= 1 && data.focusBreakMinutes <= 60)) &&
+        (!('focusSoundEnabled' in data) || data.focusSoundEnabled is bool) &&
+        (!('sleepGoalMinutes' in data) || (data.sleepGoalMinutes is int && data.sleepGoalMinutes >= 240 && data.sleepGoalMinutes <= 720)) &&
+        (!('desiredBedtime' in data) || isValidTimeStr(data.desiredBedtime)) &&
+        (!('desiredWakeTime' in data) || isValidTimeStr(data.desiredWakeTime)) &&
+        (!('screenTimeLimitMinutes' in data) || (data.screenTimeLimitMinutes is int && data.screenTimeLimitMinutes >= 15 && data.screenTimeLimitMinutes <= 720)) &&
+        (!('goalStudies' in data) || (data.goalStudies is int && data.goalStudies >= 1 && data.goalStudies <= 200)) &&
+        (!('goalExercise' in data) || (data.goalExercise is int && data.goalExercise >= 1 && data.goalExercise <= 200)) &&
+        (!('goalSleep' in data) || (data.goalSleep is int && data.goalSleep >= 1 && data.goalSleep <= 200)) &&
+        (!('goalReading' in data) || (data.goalReading is int && data.goalReading >= 1 && data.goalReading <= 200)) &&
+        (!('goalFocus' in data) || (data.goalFocus is int && data.goalFocus >= 1 && data.goalFocus <= 200)) &&
+        (!('goalRelationships' in data) || (data.goalRelationships is int && data.goalRelationships >= 1 && data.goalRelationships <= 200)) &&
+        (!('goalScreenTime' in data) || (data.goalScreenTime is int && data.goalScreenTime >= 1 && data.goalScreenTime <= 200)) &&
+        (!('goalOrganization' in data) || (data.goalOrganization is int && data.goalOrganization >= 1 && data.goalOrganization <= 200)) &&
+        (!('goalGeneral' in data) || (data.goalGeneral is int && data.goalGeneral >= 1 && data.goalGeneral <= 200)) &&
+        (!('statsDefaultPeriod' in data) || data.statsDefaultPeriod in ['TODAY', 'WEEK', 'MONTH', 'LAST_30']) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
     }
 
     function isValidHabit(data, userId) {
-      return data.userId == userId
-        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
-        && (!('description' in data) || (data.description is string && data.description.size() <= 300))
-        && data.category in ['ESTUDOS', 'EXERCICIOS', 'SONO', 'LEITURA', 'SAUDE', 'DESENVOLVIMENTO', 'RELACIONAMENTOS', 'ORGANIZACAO', 'CELULAR', 'OUTROS']
-        && data.scheduledTime is string && data.scheduledTime.size() <= 10
-        && data.frequency in ['DAILY', 'WEEKLY', 'MONTHLY']
-        && data.daysOfWeek is list && data.daysOfWeek.size() <= 7
-        && (data.daysOfWeek.size() == 0 || data.daysOfWeek[0] is int)
-        && data.goalTarget is int && data.goalTarget >= 1 && data.goalTarget <= 500
-        && data.reminderEnabled is bool
-        && data.paused is bool
-        && data.completedDates is list && data.completedDates.size() <= 366
-        && (data.completedDates.size() == 0 || data.completedDates[0] is string)
-        && isValidTimestamp(data.createdAt)
-        && isValidTimestamp(data.updatedAt);
+      return data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+        isValidCategory(data.category) &&
+        data.frequency in ['DAILY', 'WEEKLY', 'CUSTOM'] &&
+        data.daysOfWeek is list && data.daysOfWeek.size() <= 7 &&
+        (data.daysOfWeek.size() == 0 || data.daysOfWeek[0] is int) &&
+        (!('time' in data) || data.time == '' || isValidTimeStr(data.time)) &&
+        (!('goal' in data) || (data.goal is string && data.goal.size() <= 80)) &&
+        data.reminderEnabled is bool &&
+        data.paused is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
     }
 
-    function isValidRoutineBlock(data, userId) {
-      return data.userId == userId
-        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
-        && data.category is string && data.category.size() >= 1 && data.category.size() <= 40
-        && data.date is string && data.date.size() >= 1 && data.date.size() <= 15
-        && data.startTime is string && data.startTime.size() >= 1 && data.startTime.size() <= 10
-        && data.endTime is string && data.endTime.size() >= 1 && data.endTime.size() <= 10
-        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
-        && data.completed is bool
-        && data.reminderEnabled is bool
-        && data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000
-        && isValidTimestamp(data.createdAt)
-        && isValidTimestamp(data.updatedAt);
+    function isValidHabitLog(data, userId) {
+      return data.userId == userId &&
+        data.habitId is string && data.habitId.size() >= 1 && data.habitId.size() <= 128 &&
+        isValidCategory(data.category) &&
+        isValidDateKey(data.dateKey) &&
+        data.completed is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRoutine(data, userId) {
+      return data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+        isValidCategory(data.category) &&
+        isValidDateKey(data.dateKey) &&
+        isValidTimeStr(data.startTime) &&
+        isValidTimeStr(data.endTime) &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 1440 &&
+        data.reminderEnabled is bool &&
+        data.completed is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
     }
 
     function isValidFocusSession(data, userId) {
-      return data.userId == userId
-        && data.activityType in ['ESTUDAR', 'LER', 'TRABALHAR', 'OUTRO']
-        && (!('label' in data) || (data.label is string && data.label.size() <= 100))
-        && data.level in ['INICIANTE', 'INTERMEDIARIO', 'AVANCADO', 'PERSONALIZADO']
-        && data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 240
-        && data.breakMinutes is int && data.breakMinutes >= 0 && data.breakMinutes <= 60
-        && data.date is string && data.date.size() >= 1 && data.date.size() <= 15
-        && data.completedAtEpoch is int && data.completedAtEpoch >= 0
-        && isValidTimestamp(data.createdAt)
-        && isValidTimestamp(data.updatedAt);
+      return data.userId == userId &&
+        data.level in ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'CUSTOM'] &&
+        data.activityType in ['STUDY', 'READ', 'WORK', 'WRITE', 'PROJECT', 'OTHER'] &&
+        data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 360 &&
+        data.completed is bool &&
+        isValidDateKey(data.dateKey) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 200)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
     }
 
     function isValidSleepLog(data, userId) {
-      return data.userId == userId
-        && data.date is string && data.date.size() >= 1 && data.date.size() <= 15
-        && data.bedtime is string && data.bedtime.size() >= 1 && data.bedtime.size() <= 10
-        && data.wakeTime is string && data.wakeTime.size() >= 1 && data.wakeTime.size() <= 10
-        && data.fallAsleepMinutes is int && data.fallAsleepMinutes >= 0 && data.fallAsleepMinutes <= 180
-        && data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 960
-        && data.quality is int && data.quality >= 1 && data.quality <= 5
-        && data.awakenings is int && data.awakenings >= 0 && data.awakenings <= 30
-        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
-        && isValidTimestamp(data.createdAt)
-        && isValidTimestamp(data.updatedAt);
+      return data.userId == userId &&
+        isValidDateKey(data.dateKey) &&
+        isValidTimeStr(data.bedtime) &&
+        isValidTimeStr(data.wakeTime) &&
+        data.fallAsleepMinutes is int && data.fallAsleepMinutes >= 0 && data.fallAsleepMinutes <= 300 &&
+        data.totalMinutes is int && data.totalMinutes >= 1 && data.totalMinutes <= 1440 &&
+        data.quality is int && data.quality >= 1 && data.quality <= 5 &&
+        data.awakenings is int && data.awakenings >= 0 && data.awakenings <= 30 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
     }
 
     function isValidScreenTimeLog(data, userId) {
-      return data.userId == userId
-        && data.date is string && data.date.size() >= 1 && data.date.size() <= 15
-        && data.totalMinutes is int && data.totalMinutes >= 0 && data.totalMinutes <= 1440
-        && data.studyTimeMinutes is int && data.studyTimeMinutes >= 0 && data.studyTimeMinutes <= 1440
-        && data.phoneFreeMinutes is int && data.phoneFreeMinutes >= 0 && data.phoneFreeMinutes <= 1440
-        && data.source in ['MANUAL', 'USAGE_STATS']
-        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
-        && isValidTimestamp(data.createdAt)
-        && isValidTimestamp(data.updatedAt);
+      return data.userId == userId &&
+        isValidDateKey(data.dateKey) &&
+        data.totalMinutes is int && data.totalMinutes >= 0 && data.totalMinutes <= 1440 &&
+        data.studyTimeMinutes is int && data.studyTimeMinutes >= 0 && data.studyTimeMinutes <= 1440 &&
+        data.phoneFreeMinutes is int && data.phoneFreeMinutes >= 0 && data.phoneFreeMinutes <= 1440 &&
+        data.entryType in ['DAILY_MANUAL', 'PHONE_FREE_SESSION'] &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 200)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
     }
 
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
       allow list: if false;
 
-      allow create: if isOwner(userId)
-        && isValidId(userId)
-        && incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt'])
-        && incoming().keys().hasOnly([
-          'userId', 'displayName', 'email', 'photoUrl', 'darkMode', 'accentColor', 'fontScale',
-          'notificationsEnabled', 'habitRemindersEnabled', 'studyRemindersEnabled', 'workoutRemindersEnabled',
-          'sleepRemindersEnabled', 'goalAlertsEnabled', 'defaultFocusMinutes', 'defaultBreakMinutes',
-          'focusLevel', 'focusSoundEnabled', 'focusStrictMode', 'sleepGoalMinutes', 'sleepTargetBedtime',
-          'sleepTargetWakeTime', 'screenTimeGoalMinutes', 'defaultReportPeriod',
-          'dashboardShowSleep', 'dashboardShowScreenTime', 'dashboardShowFocus',
-          'goalStudy', 'goalWorkout', 'goalReading', 'goalSleep', 'goalFocus', 'goalRelationships',
-          'goalScreenControl', 'goalGeneral', 'createdAt', 'updatedAt'
-        ])
-        && isValidUserProfile(incoming(), userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'bio', 'darkMode', 'accentKey', 'fontScale',
+          'notificationsEnabled', 'habitRemindersEnabled', 'studyRemindersEnabled',
+          'workoutRemindersEnabled', 'sleepRemindersEnabled', 'goalAlertsEnabled',
+          'focusDefaultLevel', 'focusDefaultMinutes', 'focusBreakMinutes', 'focusSoundEnabled',
+          'sleepGoalMinutes', 'desiredBedtime', 'desiredWakeTime', 'screenTimeLimitMinutes',
+          'goalStudies', 'goalExercise', 'goalSleep', 'goalReading', 'goalFocus',
+          'goalRelationships', 'goalScreenTime', 'goalOrganization', 'goalGeneral',
+          'statsDefaultPeriod', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
 
-      allow update: if isOwner(userId)
-        && isValidId(userId)
-        && isValidUserProfile(incoming(), userId)
-        && incoming().userId == existing().userId
-        && incoming().createdAt == existing().createdAt
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'displayName', 'email', 'photoUrl', 'darkMode', 'accentColor', 'fontScale',
-          'notificationsEnabled', 'habitRemindersEnabled', 'studyRemindersEnabled', 'workoutRemindersEnabled',
-          'sleepRemindersEnabled', 'goalAlertsEnabled', 'defaultFocusMinutes', 'defaultBreakMinutes',
-          'focusLevel', 'focusSoundEnabled', 'focusStrictMode', 'sleepGoalMinutes', 'sleepTargetBedtime',
-          'sleepTargetWakeTime', 'screenTimeGoalMinutes', 'defaultReportPeriod',
-          'dashboardShowSleep', 'dashboardShowScreenTime', 'dashboardShowFocus',
-          'goalStudy', 'goalWorkout', 'goalReading', 'goalSleep', 'goalFocus', 'goalRelationships',
-          'goalScreenControl', 'goalGeneral', 'updatedAt'
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'bio', 'darkMode', 'accentKey', 'fontScale',
+          'notificationsEnabled', 'habitRemindersEnabled', 'studyRemindersEnabled',
+          'workoutRemindersEnabled', 'sleepRemindersEnabled', 'goalAlertsEnabled',
+          'focusDefaultLevel', 'focusDefaultMinutes', 'focusBreakMinutes', 'focusSoundEnabled',
+          'sleepGoalMinutes', 'desiredBedtime', 'desiredWakeTime', 'screenTimeLimitMinutes',
+          'goalStudies', 'goalExercise', 'goalSleep', 'goalReading', 'goalFocus',
+          'goalRelationships', 'goalScreenTime', 'goalOrganization', 'goalGeneral',
+          'statsDefaultPeriod', 'updatedAt'
         ]);
 
       allow delete: if isOwner(userId) && isValidId(userId);
@@ -182,111 +197,90 @@ service cloud.firestore {
       match /habits/{habitId} {
         allow get: if isOwner(userId) && isValidId(habitId);
         allow list: if isOwner(userId);
-
-        allow create: if isOwner(userId)
-          && isValidId(habitId)
-          && incoming().keys().hasAll(['userId', 'name', 'category', 'scheduledTime', 'frequency', 'daysOfWeek', 'goalTarget', 'reminderEnabled', 'paused', 'completedDates', 'createdAt', 'updatedAt'])
-          && incoming().keys().hasOnly(['userId', 'name', 'description', 'category', 'scheduledTime', 'frequency', 'daysOfWeek', 'goalTarget', 'reminderEnabled', 'paused', 'completedDates', 'createdAt', 'updatedAt'])
-          && isValidHabit(incoming(), userId);
-
-        allow update: if isOwner(userId)
-          && isValidId(habitId)
-          && isValidHabit(incoming(), userId)
-          && incoming().userId == existing().userId
-          && incoming().createdAt == existing().createdAt
-          && incoming().diff(existing()).affectedKeys().hasOnly([
-            'name', 'description', 'category', 'scheduledTime', 'frequency',
-            'daysOfWeek', 'goalTarget', 'reminderEnabled', 'paused', 'completedDates', 'updatedAt'
-          ]);
-
+        allow create: if isOwner(userId) && isValidId(habitId) &&
+          incoming().keys().hasAll(['userId', 'name', 'category', 'frequency', 'daysOfWeek', 'reminderEnabled', 'paused', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'description', 'category', 'frequency', 'daysOfWeek', 'time', 'goal', 'reminderEnabled', 'paused', 'createdAt', 'updatedAt']) &&
+          isValidHabit(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(habitId) &&
+          isValidHabit(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'category', 'frequency', 'daysOfWeek', 'time', 'goal', 'reminderEnabled', 'paused', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidId(habitId);
       }
 
-      match /routineBlocks/{blockId} {
-        allow get: if isOwner(userId) && isValidId(blockId);
+      match /habitLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
         allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'habitId', 'category', 'dateKey', 'completed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'habitId', 'category', 'dateKey', 'completed', 'createdAt', 'updatedAt']) &&
+          isValidHabitLog(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(logId) &&
+          isValidHabitLog(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'category', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
 
-        allow create: if isOwner(userId)
-          && isValidId(blockId)
-          && incoming().keys().hasAll(['userId', 'title', 'category', 'date', 'startTime', 'endTime', 'completed', 'reminderEnabled', 'sortOrder', 'createdAt', 'updatedAt'])
-          && incoming().keys().hasOnly(['userId', 'title', 'category', 'date', 'startTime', 'endTime', 'notes', 'completed', 'reminderEnabled', 'sortOrder', 'createdAt', 'updatedAt'])
-          && isValidRoutineBlock(incoming(), userId);
-
-        allow update: if isOwner(userId)
-          && isValidId(blockId)
-          && isValidRoutineBlock(incoming(), userId)
-          && incoming().userId == existing().userId
-          && incoming().createdAt == existing().createdAt
-          && incoming().diff(existing()).affectedKeys().hasOnly([
-            'title', 'category', 'date', 'startTime', 'endTime', 'notes',
-            'completed', 'reminderEnabled', 'sortOrder', 'updatedAt'
-          ]);
-
-        allow delete: if isOwner(userId) && isValidId(blockId);
+      match /routines/{routineId} {
+        allow get: if isOwner(userId) && isValidId(routineId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(routineId) &&
+          incoming().keys().hasAll(['userId', 'title', 'category', 'dateKey', 'startTime', 'endTime', 'durationMinutes', 'reminderEnabled', 'completed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'description', 'category', 'dateKey', 'startTime', 'endTime', 'durationMinutes', 'reminderEnabled', 'completed', 'createdAt', 'updatedAt']) &&
+          isValidRoutine(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(routineId) &&
+          isValidRoutine(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'dateKey', 'startTime', 'endTime', 'durationMinutes', 'reminderEnabled', 'completed', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(routineId);
       }
 
       match /focusSessions/{sessionId} {
         allow get: if isOwner(userId) && isValidId(sessionId);
         allow list: if isOwner(userId);
-
-        allow create: if isOwner(userId)
-          && isValidId(sessionId)
-          && incoming().keys().hasAll(['userId', 'activityType', 'level', 'durationMinutes', 'breakMinutes', 'date', 'completedAtEpoch', 'createdAt', 'updatedAt'])
-          && incoming().keys().hasOnly(['userId', 'activityType', 'label', 'level', 'durationMinutes', 'breakMinutes', 'date', 'completedAtEpoch', 'createdAt', 'updatedAt'])
-          && isValidFocusSession(incoming(), userId);
-
-        allow update: if isOwner(userId)
-          && isValidId(sessionId)
-          && isValidFocusSession(incoming(), userId)
-          && incoming().userId == existing().userId
-          && incoming().createdAt == existing().createdAt
-          && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'updatedAt']);
-
+        allow create: if isOwner(userId) && isValidId(sessionId) &&
+          incoming().keys().hasAll(['userId', 'level', 'activityType', 'durationMinutes', 'completed', 'dateKey', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'level', 'activityType', 'durationMinutes', 'completed', 'dateKey', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidFocusSession(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(sessionId) &&
+          isValidFocusSession(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'completed', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidId(sessionId);
       }
 
       match /sleepLogs/{logId} {
         allow get: if isOwner(userId) && isValidId(logId);
         allow list: if isOwner(userId);
-
-        allow create: if isOwner(userId)
-          && isValidId(logId)
-          && incoming().keys().hasAll(['userId', 'date', 'bedtime', 'wakeTime', 'fallAsleepMinutes', 'durationMinutes', 'quality', 'awakenings', 'createdAt', 'updatedAt'])
-          && incoming().keys().hasOnly(['userId', 'date', 'bedtime', 'wakeTime', 'fallAsleepMinutes', 'durationMinutes', 'quality', 'awakenings', 'notes', 'createdAt', 'updatedAt'])
-          && isValidSleepLog(incoming(), userId);
-
-        allow update: if isOwner(userId)
-          && isValidId(logId)
-          && isValidSleepLog(incoming(), userId)
-          && incoming().userId == existing().userId
-          && incoming().createdAt == existing().createdAt
-          && incoming().diff(existing()).affectedKeys().hasOnly([
-            'bedtime', 'wakeTime', 'fallAsleepMinutes', 'durationMinutes',
-            'quality', 'awakenings', 'notes', 'updatedAt'
-          ]);
-
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'dateKey', 'bedtime', 'wakeTime', 'fallAsleepMinutes', 'totalMinutes', 'quality', 'awakenings', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateKey', 'bedtime', 'wakeTime', 'fallAsleepMinutes', 'totalMinutes', 'quality', 'awakenings', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidSleepLog(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(logId) &&
+          isValidSleepLog(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['dateKey', 'bedtime', 'wakeTime', 'fallAsleepMinutes', 'totalMinutes', 'quality', 'awakenings', 'notes', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidId(logId);
       }
 
       match /screenTimeLogs/{logId} {
         allow get: if isOwner(userId) && isValidId(logId);
         allow list: if isOwner(userId);
-
-        allow create: if isOwner(userId)
-          && isValidId(logId)
-          && incoming().keys().hasAll(['userId', 'date', 'totalMinutes', 'studyTimeMinutes', 'phoneFreeMinutes', 'source', 'createdAt', 'updatedAt'])
-          && incoming().keys().hasOnly(['userId', 'date', 'totalMinutes', 'studyTimeMinutes', 'phoneFreeMinutes', 'source', 'notes', 'createdAt', 'updatedAt'])
-          && isValidScreenTimeLog(incoming(), userId);
-
-        allow update: if isOwner(userId)
-          && isValidId(logId)
-          && isValidScreenTimeLog(incoming(), userId)
-          && incoming().userId == existing().userId
-          && incoming().createdAt == existing().createdAt
-          && incoming().diff(existing()).affectedKeys().hasOnly([
-            'totalMinutes', 'studyTimeMinutes', 'phoneFreeMinutes', 'source', 'notes', 'updatedAt'
-          ]);
-
+        allow create: if isOwner(userId) && isValidId(logId) &&
+          incoming().keys().hasAll(['userId', 'dateKey', 'totalMinutes', 'studyTimeMinutes', 'phoneFreeMinutes', 'entryType', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'dateKey', 'totalMinutes', 'studyTimeMinutes', 'phoneFreeMinutes', 'entryType', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidScreenTimeLog(incoming(), userId);
+        allow update: if isOwner(userId) && isValidId(logId) &&
+          isValidScreenTimeLog(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['totalMinutes', 'studyTimeMinutes', 'phoneFreeMinutes', 'notes', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidId(logId);
       }
     }

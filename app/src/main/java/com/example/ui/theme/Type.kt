@@ -8,104 +8,97 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-val SpaceGroteskFontFamily = FontFamily(
-    Font(R.font.space_grotesk, FontWeight.Normal),
-    Font(R.font.space_grotesk, FontWeight.Medium),
-    Font(R.font.space_grotesk, FontWeight.SemiBold),
-    Font(R.font.space_grotesk, FontWeight.Bold)
+val DisplayFontFamily = FontFamily(
+    Font(R.font.plus_jakarta_sans, FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans, FontWeight.Medium),
+    Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_sans, FontWeight.Bold)
 )
 
-val InterFontFamily = FontFamily(
-    Font(R.font.inter, FontWeight.Normal),
-    Font(R.font.inter, FontWeight.Medium),
-    Font(R.font.inter, FontWeight.SemiBold),
-    Font(R.font.inter, FontWeight.Bold)
+val BodyFontFamily = FontFamily(
+    Font(R.font.dm_sans, FontWeight.Normal),
+    Font(R.font.dm_sans, FontWeight.Medium),
+    Font(R.font.dm_sans, FontWeight.SemiBold),
+    Font(R.font.dm_sans, FontWeight.Bold)
 )
 
 fun buildProntiqTypography(scale: Float = 1f): Typography {
-    fun s(v: Float) = (v * scale).sp
+    val s = scale.coerceIn(0.9f, 1.2f)
     return Typography(
         displayLarge = TextStyle(
-            fontFamily = SpaceGroteskFontFamily,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = s(44f),
-            lineHeight = s(50f),
-            letterSpacing = (-1.0).sp
-        ),
-        displayMedium = TextStyle(
-            fontFamily = SpaceGroteskFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = s(32f),
-            lineHeight = s(38f),
+            fontSize = (36f * s).sp,
+            lineHeight = (42f * s).sp,
             letterSpacing = (-0.5).sp
         ),
         headlineLarge = TextStyle(
-            fontFamily = SpaceGroteskFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = s(24f),
-            lineHeight = s(30f),
-            letterSpacing = (-0.25).sp
+            fontFamily = DisplayFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = (28f * s).sp,
+            lineHeight = (34f * s).sp,
+            letterSpacing = (-0.3).sp
         ),
         headlineMedium = TextStyle(
-            fontFamily = SpaceGroteskFontFamily,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(20f),
-            lineHeight = s(26f)
+            fontSize = (22f * s).sp,
+            lineHeight = (28f * s).sp,
+            letterSpacing = (-0.2).sp
         ),
         titleLarge = TextStyle(
-            fontFamily = SpaceGroteskFontFamily,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(18f),
-            lineHeight = s(24f)
+            fontSize = (18f * s).sp,
+            lineHeight = (24f * s).sp
         ),
         titleMedium = TextStyle(
-            fontFamily = InterFontFamily,
+            fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(16f),
-            lineHeight = s(22f)
+            fontSize = (16f * s).sp,
+            lineHeight = (22f * s).sp
         ),
         titleSmall = TextStyle(
-            fontFamily = InterFontFamily,
+            fontFamily = BodyFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(14f),
-            lineHeight = s(20f)
+            fontSize = (14f * s).sp,
+            lineHeight = (20f * s).sp
         ),
         bodyLarge = TextStyle(
-            fontFamily = InterFontFamily,
+            fontFamily = BodyFontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = s(15f),
-            lineHeight = s(22f)
+            fontSize = (15f * s).sp,
+            lineHeight = (22f * s).sp
         ),
         bodyMedium = TextStyle(
-            fontFamily = InterFontFamily,
+            fontFamily = BodyFontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = s(13f),
-            lineHeight = s(19f)
+            fontSize = (14f * s).sp,
+            lineHeight = (20f * s).sp
         ),
         bodySmall = TextStyle(
-            fontFamily = InterFontFamily,
+            fontFamily = BodyFontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = s(12f),
-            lineHeight = s(16f)
+            fontSize = (12f * s).sp,
+            lineHeight = (16f * s).sp
         ),
         labelLarge = TextStyle(
-            fontFamily = InterFontFamily,
+            fontFamily = BodyFontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(14f),
-            lineHeight = s(18f)
+            fontSize = (14f * s).sp,
+            lineHeight = (18f * s).sp
         ),
         labelMedium = TextStyle(
-            fontFamily = InterFontFamily,
+            fontFamily = BodyFontFamily,
             fontWeight = FontWeight.Medium,
-            fontSize = s(12f),
-            lineHeight = s(16f)
+            fontSize = (12f * s).sp,
+            lineHeight = (16f * s).sp
         ),
         labelSmall = TextStyle(
-            fontFamily = InterFontFamily,
+            fontFamily = BodyFontFamily,
             fontWeight = FontWeight.Medium,
-            fontSize = s(10.5f),
-            lineHeight = s(14f),
-            letterSpacing = 0.4.sp
+            fontSize = (11f * s).sp,
+            lineHeight = (14f * s).sp
         )
     )
 }

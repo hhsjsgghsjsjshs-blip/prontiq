@@ -2,15 +2,14 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "User profile, preferences, goals, and app settings.",
+      "description": "Personal profile, theme, notification, focus, sleep, screen time, and monthly goal settings for a PRONTIQ user.",
       "type": "object",
       "properties": {
-        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "userId": { "type": "string" },
         "displayName": { "type": "string" },
-        "email": { "type": "string" },
-        "photoUrl": { "type": "string" },
+        "bio": { "type": "string" },
         "darkMode": { "type": "boolean" },
-        "accentColor": { "type": "string", "enum": ["VIOLET", "INDIGO", "EMERALD", "CYAN", "AMBER", "ROSE"] },
+        "accentKey": { "type": "string", "enum": ["LAVENDER", "SAGE", "MIST", "PEACH"] },
         "fontScale": { "type": "number" },
         "notificationsEnabled": { "type": "boolean" },
         "habitRemindersEnabled": { "type": "boolean" },
@@ -18,152 +17,166 @@
         "workoutRemindersEnabled": { "type": "boolean" },
         "sleepRemindersEnabled": { "type": "boolean" },
         "goalAlertsEnabled": { "type": "boolean" },
-        "defaultFocusMinutes": { "type": "integer" },
-        "defaultBreakMinutes": { "type": "integer" },
-        "focusLevel": { "type": "string", "enum": ["INICIANTE", "INTERMEDIARIO", "AVANCADO"] },
+        "focusDefaultLevel": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED"] },
+        "focusDefaultMinutes": { "type": "integer" },
+        "focusBreakMinutes": { "type": "integer" },
         "focusSoundEnabled": { "type": "boolean" },
-        "focusStrictMode": { "type": "boolean" },
         "sleepGoalMinutes": { "type": "integer" },
-        "sleepTargetBedtime": { "type": "string" },
-        "sleepTargetWakeTime": { "type": "string" },
-        "screenTimeGoalMinutes": { "type": "integer" },
-        "defaultReportPeriod": { "type": "string", "enum": ["TODAY", "WEEK", "MONTH", "LAST_30", "CUSTOM"] },
-        "dashboardShowSleep": { "type": "boolean" },
-        "dashboardShowScreenTime": { "type": "boolean" },
-        "dashboardShowFocus": { "type": "boolean" },
-        "goalStudy": { "type": "integer" },
-        "goalWorkout": { "type": "integer" },
-        "goalReading": { "type": "integer" },
+        "desiredBedtime": { "type": "string" },
+        "desiredWakeTime": { "type": "string" },
+        "screenTimeLimitMinutes": { "type": "integer" },
+        "goalStudies": { "type": "integer" },
+        "goalExercise": { "type": "integer" },
         "goalSleep": { "type": "integer" },
+        "goalReading": { "type": "integer" },
         "goalFocus": { "type": "integer" },
         "goalRelationships": { "type": "integer" },
-        "goalScreenControl": { "type": "integer" },
+        "goalScreenTime": { "type": "integer" },
+        "goalOrganization": { "type": "integer" },
         "goalGeneral": { "type": "integer" },
-        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
-        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+        "statsDefaultPeriod": { "type": "string", "enum": ["TODAY", "WEEK", "MONTH", "LAST_30"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
       },
       "required": ["userId", "displayName", "createdAt", "updatedAt"]
     },
     "Habit": {
       "title": "Habit",
-      "description": "Personal habit with schedule, frequency, category, and completion history.",
+      "description": "A user-defined recurring habit.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
         "name": { "type": "string" },
         "description": { "type": "string" },
-        "category": { "type": "string", "enum": ["ESTUDOS", "EXERCICIOS", "SONO", "LEITURA", "SAUDE", "DESENVOLVIMENTO", "RELACIONAMENTOS", "ORGANIZACAO", "CELULAR", "OUTROS"] },
-        "scheduledTime": { "type": "string" },
-        "frequency": { "type": "string", "enum": ["DAILY", "WEEKLY", "MONTHLY"] },
+        "category": { "type": "string", "enum": ["STUDIES", "EXERCISE", "SLEEP", "READING", "HEALTH", "PERSONAL_DEV", "RELATIONSHIPS", "ORGANIZATION", "SCREEN_TIME", "OTHER"] },
+        "frequency": { "type": "string", "enum": ["DAILY", "WEEKLY", "CUSTOM"] },
         "daysOfWeek": { "type": "array" },
-        "goalTarget": { "type": "integer" },
+        "time": { "type": "string" },
+        "goal": { "type": "string" },
         "reminderEnabled": { "type": "boolean" },
         "paused": { "type": "boolean" },
-        "completedDates": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["userId", "name", "category", "scheduledTime", "frequency", "daysOfWeek", "goalTarget", "reminderEnabled", "paused", "completedDates", "createdAt", "updatedAt"]
+      "required": ["userId", "name", "category", "frequency", "daysOfWeek", "reminderEnabled", "paused", "createdAt", "updatedAt"]
     },
-    "RoutineBlock": {
-      "title": "RoutineBlock",
-      "description": "Scheduled activity block on the daily timeline.",
+    "HabitLog": {
+      "title": "HabitLog",
+      "description": "Completion entry for a habit on a specific date.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "habitId": { "type": "string" },
+        "category": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "habitId", "category", "dateKey", "completed", "createdAt", "updatedAt"]
+    },
+    "RoutineItem": {
+      "title": "RoutineItem",
+      "description": "Scheduled daily routine activity.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
         "title": { "type": "string" },
+        "description": { "type": "string" },
         "category": { "type": "string" },
-        "date": { "type": "string" },
+        "dateKey": { "type": "string" },
         "startTime": { "type": "string" },
         "endTime": { "type": "string" },
-        "notes": { "type": "string" },
-        "completed": { "type": "boolean" },
+        "durationMinutes": { "type": "integer" },
         "reminderEnabled": { "type": "boolean" },
-        "sortOrder": { "type": "integer" },
+        "completed": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["userId", "title", "category", "date", "startTime", "endTime", "completed", "reminderEnabled", "sortOrder", "createdAt", "updatedAt"]
+      "required": ["userId", "title", "category", "dateKey", "startTime", "endTime", "durationMinutes", "reminderEnabled", "completed", "createdAt", "updatedAt"]
     },
     "FocusSession": {
       "title": "FocusSession",
-      "description": "Completed focus timer session.",
+      "description": "Recorded focus timer session.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "activityType": { "type": "string", "enum": ["ESTUDAR", "LER", "TRABALHAR", "OUTRO"] },
-        "label": { "type": "string" },
-        "level": { "type": "string", "enum": ["INICIANTE", "INTERMEDIARIO", "AVANCADO", "PERSONALIZADO"] },
+        "level": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED", "CUSTOM"] },
+        "activityType": { "type": "string", "enum": ["STUDY", "READ", "WORK", "WRITE", "PROJECT", "OTHER"] },
         "durationMinutes": { "type": "integer" },
-        "breakMinutes": { "type": "integer" },
-        "date": { "type": "string" },
-        "completedAtEpoch": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "dateKey": { "type": "string" },
+        "notes": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["userId", "activityType", "level", "durationMinutes", "breakMinutes", "date", "completedAtEpoch", "createdAt", "updatedAt"]
+      "required": ["userId", "level", "activityType", "durationMinutes", "completed", "dateKey", "createdAt", "updatedAt"]
     },
     "SleepLog": {
       "title": "SleepLog",
-      "description": "Manual sleep tracking record.",
+      "description": "Manual sleep tracking entry.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "date": { "type": "string" },
+        "dateKey": { "type": "string" },
         "bedtime": { "type": "string" },
         "wakeTime": { "type": "string" },
         "fallAsleepMinutes": { "type": "integer" },
-        "durationMinutes": { "type": "integer" },
+        "totalMinutes": { "type": "integer" },
         "quality": { "type": "integer" },
         "awakenings": { "type": "integer" },
         "notes": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["userId", "date", "bedtime", "wakeTime", "fallAsleepMinutes", "durationMinutes", "quality", "awakenings", "createdAt", "updatedAt"]
+      "required": ["userId", "dateKey", "bedtime", "wakeTime", "fallAsleepMinutes", "totalMinutes", "quality", "awakenings", "createdAt", "updatedAt"]
     },
     "ScreenTimeLog": {
       "title": "ScreenTimeLog",
-      "description": "Daily screen time and phone-free focus record.",
+      "description": "Manual screen time log or phone-free session.",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "date": { "type": "string" },
+        "dateKey": { "type": "string" },
         "totalMinutes": { "type": "integer" },
         "studyTimeMinutes": { "type": "integer" },
         "phoneFreeMinutes": { "type": "integer" },
-        "source": { "type": "string", "enum": ["MANUAL", "USAGE_STATS"] },
+        "entryType": { "type": "string", "enum": ["DAILY_MANUAL", "PHONE_FREE_SESSION"] },
         "notes": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["userId", "date", "totalMinutes", "studyTimeMinutes", "phoneFreeMinutes", "source", "createdAt", "updatedAt"]
+      "required": ["userId", "dateKey", "totalMinutes", "studyTimeMinutes", "phoneFreeMinutes", "entryType", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Authenticated user profile and settings document."
+      "description": "Private user profile and app preferences."
     },
     "/users/{userId}/habits/{habitId}": {
       "schema": { "$ref": "#/entities/Habit" },
-      "description": "User-owned habits and completion dates."
+      "description": "User habits."
     },
-    "/users/{userId}/routineBlocks/{blockId}": {
-      "schema": { "$ref": "#/entities/RoutineBlock" },
-      "description": "User-owned daily routine timeline blocks."
+    "/users/{userId}/habitLogs/{logId}": {
+      "schema": { "$ref": "#/entities/HabitLog" },
+      "description": "Daily habit completion logs."
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/RoutineItem" },
+      "description": "Scheduled routine activities."
     },
     "/users/{userId}/focusSessions/{sessionId}": {
       "schema": { "$ref": "#/entities/FocusSession" },
-      "description": "User-owned completed focus sessions."
+      "description": "Completed focus sessions."
     },
     "/users/{userId}/sleepLogs/{logId}": {
       "schema": { "$ref": "#/entities/SleepLog" },
-      "description": "User-owned sleep records."
+      "description": "Sleep records."
     },
     "/users/{userId}/screenTimeLogs/{logId}": {
       "schema": { "$ref": "#/entities/ScreenTimeLog" },
-      "description": "User-owned daily screen time and phone-free logs."
+      "description": "Screen time and phone-free logs."
     }
   }
 }

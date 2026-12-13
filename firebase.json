@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-prontiq-86e606bd-26b4-468f-bb85-7cc9b13e2bd0",
+      "database": "ai-studio-android-prontiq-53b85c2a-e9ea-4f3c-8083-21ba7c436912",
       "rules": "firestore.rules"
     }
   ],

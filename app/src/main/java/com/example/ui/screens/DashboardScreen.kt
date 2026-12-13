@@ -14,22 +14,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.AutoGraph
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,469 +38,449 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import com.example.data.model.FocusSession
+import com.example.R
+import com.example.data.analytics.ProntiqAnalytics
 import com.example.data.model.Habit
-import com.example.data.model.RoutineBlock
-import com.example.data.model.ScreenTimeLog
-import com.example.data.model.SleepLog
-import com.example.data.model.UserProfile
-import com.example.ui.components.CircularProgressRing
+import com.example.data.model.HabitCategory
+import com.example.data.model.RoutineItem
+import com.example.data.model.ScreenTimeEntryType
+import com.example.ui.components.CategoryBadge
+import com.example.ui.components.DateUtils
 import com.example.ui.components.EmptyStateCard
-import com.example.ui.components.LabeledProgressBar
-import com.example.ui.components.MetricMiniTile
 import com.example.ui.components.ProntiqCard
-import com.example.ui.components.ProntiqGlowHeroCard
+import com.example.ui.components.ProntiqProgressBar
 import com.example.ui.components.SectionHeader
-import com.example.ui.theme.ScreenTeal
-import com.example.ui.theme.SleepIndigo
-import com.example.ui.theme.SuccessGreen
-import com.example.ui.theme.WarningAmber
-import com.example.util.DateUtils
+import com.example.ui.components.StatTile
+import com.example.ui.theme.ProntiqColors
+import com.example.ui.viewmodel.FocusTimerUiState
+import com.example.ui.viewmodel.ProntiqDataState
 
 @Composable
 fun DashboardScreen(
-    profile: UserProfile,
-    habits: List<Habit>,
-    routineBlocks: List<RoutineBlock>,
-    focusSessions: List<FocusSession>,
-    sleepLogs: List<SleepLog>,
-    screenTimeLogs: List<ScreenTimeLog>,
-    onToggleHabit: (Habit) -> Unit,
-    onToggleRoutine: (RoutineBlock) -> Unit,
-    onOpenRoutine: () -> Unit,
-    onOpenFocus: () -> Unit,
-    onOpenSleep: () -> Unit,
-    onOpenScreenTime: () -> Unit,
-    onOpenAchievements: () -> Unit,
-    onOpenRelationships: () -> Unit,
-    onOpenHabits: () -> Unit
+    data: ProntiqDataState,
+    focusTimer: FocusTimerUiState,
+    onToggleHabitDone: (Habit, String, Boolean) -> Unit,
+    onToggleRoutineDone: (RoutineItem) -> Unit,
+    onNavigateTab: (Int) -> Unit
 ) {
-    val today = remember { DateUtils.todayIso() }
-    val todayDow = remember { DateUtils.isoDayOfWeek(today).toLong() }
+    val todayKey = remember { DateUtils.todayKey() }
+    val greeting = remember { DateUtils.greetingForHour() }
+    val readableDate = remember { DateUtils.readableToday() }
 
-    val activeHabitsToday = remember(habits, todayDow) {
-        habits.filter { !it.paused && (it.daysOfWeek.isEmpty() || it.daysOfWeek.contains(todayDow)) }
+    val scheduledHabits = remember(data.habits, todayKey) {
+        data.habits.filter { ProntiqAnalytics.isHabitScheduledForDate(it, todayKey) }
     }
-    val completedHabitsToday = activeHabitsToday.count { it.completedDates.contains(today) }
-    val pendingHabitsToday = (activeHabitsToday.size - completedHabitsToday).coerceAtLeast(0)
-
-    val todayRoutine = remember(routineBlocks, today) {
-        routineBlocks.filter { it.date == today }
+    val completedHabitIds = remember(data.habitLogs, todayKey) {
+        data.habitLogs.filter { it.dateKey == todayKey && it.completed }.map { it.habitId }.toSet()
     }
-    val completedRoutineToday = todayRoutine.count { it.completed }
-    val pendingTasks = pendingHabitsToday + (todayRoutine.size - completedRoutineToday).coerceAtLeast(0)
-
-    val totalItemsToday = activeHabitsToday.size + todayRoutine.size
-    val doneItemsToday = completedHabitsToday + completedRoutineToday
-    val overallProgress = if (totalItemsToday == 0) 0f else doneItemsToday.toFloat() / totalItemsToday.toFloat()
-    val overallPercent = (overallProgress * 100).toInt()
-
-    val focusMinutesToday = remember(focusSessions, today) {
-        focusSessions.filter { it.date == today }.sumOf { it.durationMinutes }
-    }
-    val latestSleep = remember(sleepLogs) { sleepLogs.firstOrNull() }
-    val todayScreenTime = remember(screenTimeLogs, today) { screenTimeLogs.firstOrNull { it.date == today } }
-
-    val streakDays = remember(habits, focusSessions, sleepLogs, today) {
-        val dates = (habits.flatMap { it.completedDates } + focusSessions.map { it.date } + sleepLogs.map { it.date }).toSet()
-        DateUtils.calculateStreakDays(dates, today)
+    val todayRoutines = remember(data.routines, todayKey) {
+        data.routines.filter { it.dateKey == todayKey }.sortedBy { it.startTime }
     }
 
-    val upcomingRoutine = remember(todayRoutine) {
-        todayRoutine.filter { !it.completed }.take(3)
+    val totalItems = scheduledHabits.size + todayRoutines.size
+    val doneHabits = scheduledHabits.count { completedHabitIds.contains(it.id) }
+    val pendingHabits = (scheduledHabits.size - doneHabits).coerceAtLeast(0)
+    val doneRoutines = todayRoutines.count { it.completed }
+    val doneItems = doneHabits + doneRoutines
+    val progress = if (totalItems > 0) doneItems.toFloat() / totalItems else 0f
+    val percent = (progress * 100f).toInt()
+
+    val streak = remember(data.habitLogs, data.routines, data.focusSessions) {
+        ProntiqAnalytics.currentStreak(data.habitLogs, data.routines, data.focusSessions)
+    }
+    val focusMinutesToday = remember(data.focusSessions, todayKey) {
+        data.focusSessions.filter { it.dateKey == todayKey && it.completed }.sumOf { it.durationMinutes }
+    }
+    val latestSleep = remember(data.sleepLogs) { data.sleepLogs.firstOrNull() }
+    val screenToday = remember(data.screenTimeLogs, todayKey) {
+        data.screenTimeLogs
+            .filter { it.dateKey == todayKey && it.entryType == ScreenTimeEntryType.DAILY_MANUAL.name }
+            .sumOf { it.totalMinutes }
+    }
+    val upcomingRoutines = remember(todayRoutines) {
+        todayRoutines.filter { !it.completed }.take(4)
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
     ) {
-        // Greeting header
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 720.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Greeting Header
+            item {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "${DateUtils.greetingForCurrentHour()}, ${profile.displayName.substringBefore(" ")}",
+                        text = readableDate,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "$greeting, ${data.profile.displayName.substringBefore(" ")}!",
                         style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = DateUtils.formatDisplayDate(today),
-                        style = MaterialTheme.typography.bodySmall,
+                        text = stringResource(R.string.slogan),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-                        .clickable { onOpenAchievements() }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.LocalFireDepartment,
-                        contentDescription = "Sequência de dias",
-                        tint = WarningAmber,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = "${streakDays}d",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
             }
-        }
 
-        // Hero Progress Card: "Minha evolução de hoje"
-        item {
-            ProntiqGlowHeroCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(
-                            text = "Minha evolução de hoje",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = when {
-                                totalItemsToday == 0 -> "Organize seu dia"
-                                overallPercent == 100 -> "Dia concluído!"
-                                overallPercent >= 50 -> "Excelente ritmo"
-                                else -> "Um passo de cada vez"
-                            },
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "$doneItemsToday de $totalItemsToday atividades realizadas • $pendingTasks pendentes",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        Button(
-                            onClick = onOpenRoutine,
-                            modifier = Modifier.testTag("dashboard_view_all_activities_button"),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = Color.White
-                            ),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = "Ver todas as atividades",
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
-
-                    CircularProgressRing(
-                        progress = overallProgress,
-                        size = 104.dp,
-                        strokeWidth = 10.dp
+            // Active Focus Banner (when running in background)
+            if (focusTimer.isActive) {
+                item {
+                    val m = focusTimer.remainingSeconds / 60
+                    val s = focusTimer.remainingSeconds % 60
+                    ProntiqCard(
+                        containerColor = ProntiqColors.pastels.lavender,
+                        onClick = { onNavigateTab(2) },
+                        modifier = Modifier.fillMaxWidth().testTag("active_focus_banner")
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Rounded.Timer,
+                                    contentDescription = "Foco ativo",
+                                    tint = ProntiqColors.pastels.onLavender
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = if (focusTimer.isBreak) "Intervalo em andamento" else "Foco em andamento",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = ProntiqColors.pastels.onLavender
+                                    )
+                                    Text(
+                                        text = focusTimer.activityType.label,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = ProntiqColors.pastels.onLavender.copy(alpha = 0.8f)
+                                    )
+                                }
+                            }
                             Text(
-                                text = "$overallPercent%",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "hoje",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = String.format("%02d:%02d", m, s),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = ProntiqColors.pastels.onLavender
                             )
                         }
                     }
                 }
-
-                Spacer(Modifier.height(16.dp))
-                LabeledProgressBar(
-                    title = "Hábitos concluídos",
-                    valueLabel = "$completedHabitsToday de ${activeHabitsToday.size}",
-                    percent = if (activeHabitsToday.isEmpty()) 0 else (completedHabitsToday * 100) / activeHabitsToday.size,
-                    fraction = if (activeHabitsToday.isEmpty()) 0f else completedHabitsToday.toFloat() / activeHabitsToday.size
-                )
             }
-        }
 
-        // Metric Grid
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                MetricMiniTile(
-                    label = "Hábitos feitos",
-                    value = "$completedHabitsToday/${activeHabitsToday.size}",
-                    icon = Icons.Outlined.CheckCircle,
-                    accent = SuccessGreen,
-                    onClick = onOpenHabits,
-                    modifier = Modifier.weight(1f)
-                )
-                MetricMiniTile(
-                    label = "Pendentes",
-                    value = "$pendingTasks",
-                    icon = Icons.Outlined.CalendarToday,
-                    accent = WarningAmber,
-                    onClick = onOpenRoutine,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        if (profile.dashboardShowFocus || profile.dashboardShowSleep) {
+            // Main Hero Card: Seu progresso de hoje
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ProntiqCard(
+                    containerColor = ProntiqColors.pastels.lavender.copy(alpha = 0.85f),
+                    contentPadding = 22.dp,
+                    cornerRadius = 26.dp,
+                    modifier = Modifier.fillMaxWidth().testTag("today_progress_card")
                 ) {
-                    if (profile.dashboardShowFocus) {
-                        MetricMiniTile(
-                            label = "Foco hoje",
-                            value = DateUtils.formatMinutesAsHours(focusMinutesToday),
-                            icon = Icons.Outlined.Timer,
-                            accent = MaterialTheme.colorScheme.primary,
-                            onClick = onOpenFocus,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    if (profile.dashboardShowSleep) {
-                        MetricMiniTile(
-                            label = "Último sono",
-                            value = if (latestSleep != null) DateUtils.formatMinutesAsHours(latestSleep.durationMinutes) else "Sem reg.",
-                            icon = Icons.Outlined.Bedtime,
-                            accent = SleepIndigo,
-                            onClick = onOpenSleep,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
-
-        if (profile.dashboardShowScreenTime) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    MetricMiniTile(
-                        label = "Tempo de tela",
-                        value = if (todayScreenTime != null) DateUtils.formatMinutesAsHours(todayScreenTime.totalMinutes) else "Registrar",
-                        icon = Icons.Outlined.PhoneAndroid,
-                        accent = ScreenTeal,
-                        onClick = onOpenScreenTime,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MetricMiniTile(
-                        label = "Relações & Conquistas",
-                        value = "Explorar",
-                        icon = Icons.Outlined.FavoriteBorder,
-                        accent = MaterialTheme.colorScheme.secondary,
-                        onClick = onOpenRelationships,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-
-        // Quick Module Pills
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                QuickChip("Rotina", Icons.Outlined.CalendarToday, Modifier.weight(1f), onOpenRoutine)
-                QuickChip("Sono", Icons.Outlined.Bedtime, Modifier.weight(1f), onOpenSleep)
-                QuickChip("Tela", Icons.Outlined.PhoneAndroid, Modifier.weight(1f), onOpenScreenTime)
-                QuickChip("Conquistas", Icons.Outlined.EmojiEvents, Modifier.weight(1f), onOpenAchievements)
-            }
-        }
-
-        // Upcoming Routine Activities
-        item {
-            SectionHeader(
-                title = "Próximas atividades",
-                subtitle = "Organize sua linha do tempo diária",
-                actionLabel = "Ver agenda",
-                onAction = onOpenRoutine
-            )
-        }
-
-        if (upcomingRoutine.isEmpty()) {
-            item {
-                EmptyStateCard(
-                    icon = Icons.Outlined.CalendarToday,
-                    title = "Nenhuma atividade pendente",
-                    description = "Planeje seus blocos de estudo, treino, leitura e descanso na agenda.",
-                    actionLabel = "Organizar rotina",
-                    onAction = onOpenRoutine
-                )
-            }
-        } else {
-            items(upcomingRoutine, key = { it.id }) { block ->
-                ProntiqCard(onClick = { onToggleRoutine(block) }) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = block.startTime,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = block.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface
+                                text = stringResource(R.string.today_progress_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = ProntiqColors.pastels.onLavender
                             )
+                            Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "${block.startTime} – ${block.endTime}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = if (totalItems == 0) {
+                                    "Adicione hábitos ou atividades para começar."
+                                } else {
+                                    "$doneItems de $totalItems atividades concluídas"
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)
                             )
                         }
-                        Icon(
-                            imageVector = if (block.completed) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                            contentDescription = "Marcar atividade",
-                            tint = if (block.completed) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
-        // Quick Habits Today
-        item {
-            SectionHeader(
-                title = "Hábitos de hoje",
-                actionLabel = "Gerenciar",
-                onAction = onOpenHabits
-            )
-        }
-
-        if (activeHabitsToday.isEmpty()) {
-            item {
-                EmptyStateCard(
-                    icon = Icons.Outlined.CheckCircle,
-                    title = "Comece criando um hábito",
-                    description = "Defina seus próprios hábitos no seu ritmo, sem pressão de perfeição.",
-                    actionLabel = "Criar hábito",
-                    onAction = onOpenHabits
-                )
-            }
-        } else {
-            items(activeHabitsToday.take(5), key = { it.id }) { habit ->
-                val done = habit.completedDates.contains(today)
-                ProntiqCard(onClick = { onToggleHabit(habit) }) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(60.dp)
                                 .clip(CircleShape)
-                                .background(
-                                    if (done) SuccessGreen.copy(alpha = 0.2f)
-                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                ),
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = if (done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
-                                contentDescription = if (done) "Concluído" else "Marcar como concluído",
-                                tint = if (done) SuccessGreen else MaterialTheme.colorScheme.primary
+                            Text(
+                                text = "$percent%",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = ProntiqColors.pastels.onLavender
                             )
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = habit.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "${habit.categoryEnum().shortLabel} • ${habit.scheduledTime}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (done) {
-                            Text(
-                                text = "Feito",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = SuccessGreen,
-                                fontWeight = FontWeight.Bold
-                            )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    ProntiqProgressBar(
+                        progress = progress,
+                        trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                        fillColor = MaterialTheme.colorScheme.primary,
+                        height = 12.dp
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        SummaryChip("Concluídos: $doneHabits", Modifier.weight(1f))
+                        SummaryChip("Pendentes: $pendingHabits", Modifier.weight(1f))
+                    }
+                }
+            }
+
+            // Quick Actions Row
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    AssistChip(
+                        onClick = { onNavigateTab(2) },
+                        label = { Text("Cronômetro") },
+                        leadingIcon = { Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surface),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f).testTag("quick_focus_button")
+                    )
+                    AssistChip(
+                        onClick = { onNavigateTab(1) },
+                        label = { Text("Hábitos") },
+                        leadingIcon = { Icon(Icons.Rounded.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surface),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f).testTag("quick_habits_button")
+                    )
+                    AssistChip(
+                        onClick = { onNavigateTab(3) },
+                        label = { Text("Evolução") },
+                        leadingIcon = { Icon(Icons.Rounded.AutoGraph, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surface),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f).testTag("quick_evolution_button")
+                    )
+                }
+            }
+
+            // Stats 2x2 Grid
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatTile(
+                            icon = Icons.Rounded.LocalFireDepartment,
+                            label = "Sequência",
+                            value = "$streak ${if (streak == 1) "dia" else "dias"}",
+                            pastelSlot = "PEACH",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onNavigateTab(3) }
+                        )
+                        StatTile(
+                            icon = Icons.Rounded.Timer,
+                            label = "Foco hoje",
+                            value = DateUtils.formatMinutes(focusMinutesToday),
+                            pastelSlot = "LAVENDER",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onNavigateTab(2) }
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        StatTile(
+                            icon = Icons.Rounded.Bedtime,
+                            label = "Último sono",
+                            value = latestSleep?.let { DateUtils.formatMinutes(it.totalMinutes) } ?: "Sem registro",
+                            pastelSlot = "MIST",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onNavigateTab(2) }
+                        )
+                        StatTile(
+                            icon = Icons.Rounded.PhoneAndroid,
+                            label = "Tela hoje",
+                            value = if (screenToday > 0) DateUtils.formatMinutes(screenToday) else "Manual",
+                            pastelSlot = "SAGE",
+                            modifier = Modifier.weight(1f),
+                            onClick = { onNavigateTab(2) }
+                        )
+                    }
+                }
+            }
+
+            // Sua rotina de hoje (Habits + Routine)
+            item {
+                SectionHeader(
+                    title = stringResource(R.string.today_routine_title),
+                    actionLabel = "Gerenciar",
+                    onAction = { onNavigateTab(1) }
+                )
+            }
+
+            if (scheduledHabits.isEmpty() && todayRoutines.isEmpty()) {
+                item {
+                    EmptyStateCard(
+                        icon = Icons.Rounded.Schedule,
+                        title = "Seu dia está livre para ser planejado",
+                        message = "Crie hábitos ou organize sua rotina na aba Hábitos para acompanhar tudo aqui.",
+                        pastelSlot = "MIST"
+                    )
+                }
+            } else {
+                items(todayRoutines, key = { "rt_${it.id}" }) { item ->
+                    val cat = HabitCategory.safeValueOf(item.category)
+                    DashboardChecklistRow(
+                        title = item.title,
+                        subtitle = "${item.startTime} - ${item.endTime}",
+                        categoryLabel = cat.label,
+                        pastelSlot = cat.pastelSlot,
+                        completed = item.completed,
+                        onToggle = { onToggleRoutineDone(item) }
+                    )
+                }
+                items(scheduledHabits, key = { "hb_${it.id}" }) { habit ->
+                    val done = completedHabitIds.contains(habit.id)
+                    val cat = HabitCategory.safeValueOf(habit.category)
+                    DashboardChecklistRow(
+                        title = habit.name,
+                        subtitle = habit.time.ifBlank { "Hábito do dia" },
+                        categoryLabel = cat.label,
+                        pastelSlot = cat.pastelSlot,
+                        completed = done,
+                        onToggle = { onToggleHabitDone(habit, todayKey, !done) }
+                    )
+                }
+            }
+
+            // Próximas atividades
+            if (upcomingRoutines.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(4.dp))
+                    SectionHeader(title = stringResource(R.string.upcoming_title))
+                }
+                item {
+                    ProntiqCard(containerColor = ProntiqColors.pastels.mist.copy(alpha = 0.55f)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            upcomingRoutines.forEach { rt ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = rt.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = HabitCategory.safeValueOf(rt.category).label,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    CategoryBadge(label = rt.startTime, pastelSlot = "MIST")
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
 
-        item { Spacer(Modifier.height(16.dp)) }
+            item { Spacer(Modifier.height(80.dp)) }
+        }
     }
 }
 
 @Composable
-private fun QuickChip(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    Column(
+private fun SummaryChip(text: String, modifier: Modifier = Modifier) {
+    Box(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .clickable { onClick() }
-            .padding(vertical = 10.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.height(4.dp))
         Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.SemiBold
         )
+    }
+}
+
+@Composable
+private fun DashboardChecklistRow(
+    title: String,
+    subtitle: String,
+    categoryLabel: String,
+    pastelSlot: String,
+    completed: Boolean,
+    onToggle: () -> Unit
+) {
+    ProntiqCard(
+        containerColor = if (completed) ProntiqColors.pastels.sage.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface,
+        contentPadding = 14.dp,
+        cornerRadius = 18.dp,
+        onClick = onToggle,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (completed) MaterialTheme.colorScheme.secondary
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    )
+                    .clickable(onClick = onToggle),
+                contentAlignment = Alignment.Center
+            ) {
+                if (completed) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = "Concluído",
+                        tint = MaterialTheme.colorScheme.onSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            CategoryBadge(label = categoryLabel, pastelSlot = pastelSlot)
+        }
     }
 }

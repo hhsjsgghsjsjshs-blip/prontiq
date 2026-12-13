@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/prontiq_icon_fg_1797138675378"
+        android:drawable="@drawable/img_prontiq_icon_1797192228275"
         android:gravity="center" />
 </layer-list>
