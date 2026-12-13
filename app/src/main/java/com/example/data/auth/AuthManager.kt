@@ -123,6 +123,27 @@ fun onGoogleSignInClicked(
     }
 }
 
+
+fun onGuestSignInClicked(
+    scope: CoroutineScope,
+    onAuthSuccess: () -> Unit,
+    onAuthError: (String) -> Unit
+) {
+    scope.launch {
+        try {
+            Firebase.auth.signInAnonymously().await()
+            onAuthSuccess()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("Auth", "Anonymous sign-in failed", e)
+            onAuthError(
+                e.localizedMessage ?: "Não foi possível entrar como visitante. Verifique a conexão e tente novamente."
+            )
+        }
+    }
+}
+
 fun signOutUser(
     credentialManager: CredentialManager,
     scope: CoroutineScope,
