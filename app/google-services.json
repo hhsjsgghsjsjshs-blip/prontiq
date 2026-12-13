@@ -14,11 +14,11 @@
       },
       "oauth_client": [
         {
-          "client_id": "175106316156-955smcb47ffmvk7u71288u1hat26a3en.apps.googleusercontent.com",
+          "client_id": "175106316156-0i8sr8css4kv33u7a9980mffvgho7ppo.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "com.aistudio.prontiq.kxmzqr",
-            "certificate_hash": "9a117481fd4e796564cc9e054f1364460ebc3404"
+            "certificate_hash": "bb7a05327f2300d69d4080755b12ad7adbce1139"
           }
         },
         {
