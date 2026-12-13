@@ -4,51 +4,44 @@
     "project_id": "gen-lang-client-0453132713",
     "storage_bucket": "gen-lang-client-0453132713.firebasestorage.app"
   },
-  "client":{
-      "project_info": {
-          "project_number": "175106316156",
-              "project_id": "gen-lang-client-0453132713",
-                  "storage_bucket": "gen-lang-client-0453132713.firebasestorage.app"
-                    },
-                      "client": [
-                          {
-                                "client_info": {
-                                        "mobilesdk_app_id": "1:175106316156:android:82a3c004411848595076f9",
-                                                "android_client_info": {
-                                                          "package_name": "com.aistudio.prontiq.kxmzqr"
-                                                                  }
-                                                                        },
-                                                                              "oauth_client": [
-                                                                                      {
-                                                                                                "client_id": "175106316156-955smcb47ffmvk7u71288u1hat26a3en.apps.googleusercontent.com",
-                                                                                                          "client_type": 1,
-                                                                                                                    "android_info": {
-                                                                                                                                "package_name": "com.aistudio.prontiq.kxmzqr",
-                                                                                                                                            "certificate_hash": "9a117481fd4e796564cc9e054f1364460ebc3404"
-                                                                                                                                                      }
-                                                                                                                                                              },
-                                                                                                                                                                      {
-                                                                                                                                                                                "client_id": "175106316156-o2eqjqqmqtic2hv9p51f5vjqbjt0l2rr.apps.googleusercontent.com",
-                                                                                                                                                                                          "client_type": 3
-                                                                                                                                                                                                  }
-                                                                                                                                                                                                        ],
-                                                                                                                                                                                                              "api_key": [
-                                                                                                                                                                                                                      {
-                                                                                                                                                                                                                                "current_key": "AIzaSyBlhEKkSm5usOJ9RedcPH0HvCRqiL0lK3E"
-                                                                                                                                                                                                                                        }
-                                                                                                                                                                                                                                              ],
-                                                                                                                                                                                                                                                    "services": {
-                                                                                                                                                                                                                                                            "appinvite_service": {
-                                                                                                                                                                                                                                                                      "other_platform_oauth_client": [
-                                                                                                                                                                                                                                                                                  {
-                                                                                                                                                                                                                                                                                                "client_id": "175106316156-o2eqjqqmqtic2hv9p51f5vjqbjt0l2rr.apps.googleusercontent.com",
-                                                                                                                                                                                                                                                                                                              "client_type": 3
-                                                                                                                                                                                                                                                                                                                          }
-                                                                                                                                                                                                                                                                                                                                    ]
-                                                                                                                                                                                                                                                                                                                                            }
-                                                                                                                                                                                                                                                                                                                                                  }
-                                                                                                                                                                                                                                                                                                                                                      }
-                                                                                                                                                                                                                                                                                                                                                        ],
-                                                                                                                                                                                                                                                                                                                                                          "configuration_version": "1"
-                                                                                                                                                                                                                                                                                                                                                          }
-  }
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:175106316156:android:82a3c004411848595076f9",
+        "android_client_info": {
+          "package_name": "com.aistudio.prontiq.kxmzqr"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "175106316156-955smcb47ffmvk7u71288u1hat26a3en.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.prontiq.kxmzqr",
+            "certificate_hash": "9a117481fd4e796564cc9e054f1364460ebc3404"
+          }
+        },
+        {
+          "client_id": "175106316156-o2eqjqqmqtic2hv9p51f5vjqbjt0l2rr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBlhEKkSm5usOJ9RedcPH0HvCRqiL0lK3E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "175106316156-o2eqjqqmqtic2hv9p51f5vjqbjt0l2rr.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
