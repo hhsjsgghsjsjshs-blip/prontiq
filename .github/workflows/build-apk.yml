@@ -49,6 +49,16 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
+          target: google_apis
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          disable-linux-hw-accel: true
+          disable-spellchecker: true
+          disable-autofill: true
+          emulator-boot-timeout: 600
           script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
 
       - name: Build debug APK

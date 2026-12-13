@@ -16,5 +16,6 @@ class ExampleInstrumentedTest {
   @Test
   fun loginScreenShowsGoogleSignInButton() {
     composeRule.onNodeWithTag("google_sign_in_button").assertExists()
+    composeRule.onNodeWithTag("guest_sign_in_button").assertExists()
   }
 }
